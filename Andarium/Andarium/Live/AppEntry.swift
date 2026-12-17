@@ -223,7 +223,10 @@ struct AppEntry {
         let launch = overrides
         let bundle = Bundle.main
         let version = Self.appVersion(bundle)
-        let systemFolder = bundle.resourceURL?.appendingPathComponent(SystemFolder.name)
+        // The slim build carries no system: the folder is the downloaded
+        // one, the bundle's, or none before the first download
+        // (`SystemDownload`).
+        let systemFolder = SystemDownload.resolveSystemFolder()
         let host = Self.hostDevice()
         // A UI test of the hardware keyboard and mouse opens the session with
         // no guest behind it.
@@ -238,12 +241,18 @@ struct AppEntry {
             kernel: "", architecture: "", appVersion: version
         )
         var carried: SystemFolder.Release?
+        // No usable system where one was expected: a person's launch
+        // downloads it (`SystemDownload`); a downloaded copy that does
+        // not read is discarded first, so the download starts clean.
+        var needsDownload = systemFolder == nil
         if let systemFolder {
             do {
                 let manifest = try Data(contentsOf: systemFolder.appendingPathComponent(SystemFolder.manifest))
                 system = try SystemInfo(manifest: manifest, appVersion: version, packagedKernel: packagedKernel)
                 carried = try SystemFolder.release(in: systemFolder)
             } catch {
+                if SystemDownload.isDownloaded(systemFolder) { SystemDownload.discardDownloaded() }
+                needsDownload = true
                 problem = String(localized: "This copy of Andarium does not carry a usable system: \(error.localizedDescription)")
             }
         } else {
@@ -465,10 +474,48 @@ struct AppEntry {
         announceWhatsNew(
             on: model, hasGuest: guest != nil, vCPUs: guest?.cores ?? host.processorCount)
         model.appUpdate = makeAppUpdate(on: model)
+        if needsDownload, Self.isPersonsLaunch(overrides: launch, environment: environment) {
+            // The slim build's first launch: fetch the system image, then
+            // the person reopens the app and it boots from the download.
+            problem = nil
+            Self.downloadSystem(on: model)
+        }
         if let problem {
             model.alert = AppAlert(title: String(localized: "Andarium is incomplete"), message: problem)
         }
         return model
+    }
+
+    /// Downloads the system image the slim build does not carry, over the
+    /// busy card; the model of this launch has no system, so the card's
+    /// end asks for a reopen, whose launch boots from the download.
+    @MainActor
+    private static func downloadSystem(on model: AppModel) {
+        let title = String(localized: "Downloading system image")
+        let task = Task { @MainActor in
+            do {
+                _ = try await SystemDownload.download { fraction in
+                    Task { @MainActor in model.busy?.progress = fraction }
+                }
+                model.busy = BusyState(
+                    title: String(localized: "System image downloaded"),
+                    detail: String(localized: "Close and reopen AndroBox to start Android."),
+                    result: BusyResult(style: .success, dismiss: BusyCancel { model.busy = nil }))
+            } catch is CancellationError {
+                model.busy = nil
+            } catch {
+                model.busy = BusyState(
+                    title: String(localized: "System image download failed"),
+                    detail: "\(error.localizedDescription) \(String(localized: "Close and reopen AndroBox to try again."))",
+                    result: BusyResult(style: .failure, dismiss: BusyCancel { model.busy = nil }))
+            }
+        }
+        model.busy = BusyState(
+            title: title,
+            detail: String(
+                localized:
+                    "AndroBox downloads its Android system image on first launch. Keep the app open until it finishes."),
+            progress: 0, cancel: BusyCancel { task.cancel() })
     }
 
     /// The model of a UI test's launch of the hardware keyboard and mouse

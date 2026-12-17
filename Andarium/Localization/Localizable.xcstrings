@@ -3897,6 +3897,16 @@
         }
       }
     },
+    "AndroBox downloads its Android system image on first launch. Keep the app open until it finishes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AndroBox 首次启动会下载安卓系统镜像，下载完成前请保持应用打开。"
+          }
+        }
+      }
+    },
     "Android" : {
       "localizations" : {
         "ar" : {
@@ -5606,6 +5616,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "另一個快照操作正在進行。請稍後再試一次。"
+          }
+        }
+      }
+    },
+    "Close and reopen AndroBox to start Android." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请关闭并重新打开 AndroBox 以启动安卓。"
+          }
+        }
+      }
+    },
+    "Close and reopen AndroBox to try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请关闭并重新打开 AndroBox 后重试。"
+          }
+        }
+      }
+    },
+    "Downloading %@ failed (HTTP %lld)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载 %@ 失败（HTTP %lld）"
+          }
+        }
+      }
+    },
+    "Downloading system image" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在下载系统镜像"
+          }
+        }
+      }
+    },
+    "System image download failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统镜像下载失败"
+          }
+        }
+      }
+    },
+    "System image downloaded" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统镜像下载完成"
+          }
+        }
+      }
+    },
+    "The system image did not pass verification. Please try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统镜像校验失败，请重试。"
           }
         }
       }

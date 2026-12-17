@@ -1,4 +1,4 @@
-name: Andarium 测试构建
+name: AndroBox 精简版构建
 
 on:
   workflow_dispatch:
@@ -7,17 +7,18 @@ permissions:
   contents: write
 
 concurrency:
-  group: andarium-test-build
+  group: androbox-slim-build
   cancel-in-progress: false
 
 jobs:
   build:
-    name: 构建 Andarium 测试 IPA
+    name: 构建 AndroBox 精简版 IPA
     runs-on: xcode-27
     timeout-minutes: 350
     env:
       PENDING_INPUTS_DECISION: 20261214-los24-r39
       BUILD_NUMBER: "21"
+      RELEASE_TAG: androbox-slim-1
       PREBUILT_BASE: https://github.com/imxieyi/Kernarium/releases/download/andarium-1.3
     steps:
       - name: 检出
@@ -119,28 +120,57 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" 2>&1 | tee archive.log
 
-      - name: 打包 IPA
+      - name: 打包精简 IPA 并提取系统镜像
         run: |
           set -euxo pipefail
-          mkdir -p build/Payload
+          mkdir -p build/Payload build/system-assets
           cp -R build/Andarium.xcarchive/Products/Applications/Andarium.app build/Payload/
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' build/Payload/Andarium.app/Info.plist
           /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' build/Payload/Andarium.app/Info.plist
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build/Payload/Andarium.app/Info.plist
-          cd build && zip -qry "Andarium-1.3-$BUILD_NUMBER.ipa" Payload
-          ls -lh "Andarium-1.3-$BUILD_NUMBER.ipa"
-          shasum -a 256 "Andarium-1.3-$BUILD_NUMBER.ipa"
+          SYS=build/Payload/Andarium.app/andarium-system
+          test -f "$SYS/guest/system.img"
+          cp "$SYS/release-manifest.json" build/system-assets/
+          cp "$SYS/boot/kernel-command-line.txt" build/system-assets/
+          cp "$SYS/guest/partition-layout.json" build/system-assets/
+          cp "$SYS/guest/system.img" build/system-assets/
+          if [ -f "$SYS/root/init_boot-magisk.img" ]; then
+            cp "$SYS/root/init_boot-magisk.img" build/system-assets/
+            for apk in "$SYS"/root/*.apk; do cp "$apk" build/system-assets/magisk.apk; done
+          fi
+          # 精简版：IPA 不带系统镜像，首次启动按需下载（SystemDownloader）。
+          rm -rf "$SYS"
+          test ! -e build/Payload/Andarium.app/andarium-system
+          cd build/system-assets && shasum -a 256 * > SHA256SUMS.txt && cat SHA256SUMS.txt && cd ../..
+          cd build && zip -qry "AndroBox-1.3-$BUILD_NUMBER-slim.ipa" Payload
+          ls -lh "AndroBox-1.3-$BUILD_NUMBER-slim.ipa" system-assets/
+          shasum -a 256 "AndroBox-1.3-$BUILD_NUMBER-slim.ipa"
+          IPA_BYTES=$(stat -f%z "AndroBox-1.3-$BUILD_NUMBER-slim.ipa")
+          echo "IPA_BYTES=$IPA_BYTES"
 
-      - name: 发布测试构建
+      - name: 发布精简版
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euxo pipefail
-          TAG="andarium-test-1.3-$BUILD_NUMBER"
+          TAG="$RELEASE_TAG"
+          NOTES=$(cat <<'EOF'
+          更新时间：2026-12-18 03:40
+
+          更新
+          - AndroBox 精简版 v1：IPA 不带系统镜像，首次启动自动下载安卓系统镜像并校验，下载完成后重新打开应用即可启动安卓
+          - 下载界面与系统镜像文案中文
+
+          说明
+          - 基于 Andarium 1.3（imxieyi/Kernarium），系统镜像为上游预构建原样文件，未改动
+          - 需要 iOS 26 及以上、A14 及以上；首次下载约 1GB
+          - 原项目 GPL-2.0-or-later，许可证与署名保留
+          EOF
+          )
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
-            --title "Andarium 1.3 ($BUILD_NUMBER) 测试构建" \
-            --notes "Jonny 测试构建：基于 imxieyi/Kernarium 主线，AOT 默认开启。需要 iOS 27、A14 及以上。原项目 GPL-2.0-or-later。"
-          gh release upload "$TAG" "build/Andarium-1.3-$BUILD_NUMBER.ipa" --clobber
+            --title "AndroBox 精简版 v1（Andarium 1.3）" --notes "$NOTES"
+          gh release upload "$TAG" "build/AndroBox-1.3-$BUILD_NUMBER-slim.ipa" build/system-assets/* --clobber
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'
 
       - name: 上传归档日志
         if: always()

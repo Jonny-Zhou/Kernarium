@@ -10,7 +10,7 @@ import Foundation
 enum SystemDownload {
     /// Where the image files are published, one flat asset per file.
     static let baseURL = URL(
-        string: "https://github.com/Jonny-Zhou/Kernarium/releases/download/androbox-slim-1")!
+        string: "https://github.com/Jonny-Zhou/Kernarium/releases/download/andarium-lite-1")!
 
     /// The small files, fetched first: the release asset and where it lands
     /// in the system folder.

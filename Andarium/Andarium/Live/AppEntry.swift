@@ -499,14 +499,14 @@ struct AppEntry {
                 }
                 model.busy = BusyState(
                     title: String(localized: "System image downloaded"),
-                    detail: String(localized: "Close and reopen AndroBox to start Android."),
+                    detail: String(localized: "Close and reopen Andarium Lite to start Android."),
                     result: BusyResult(style: .success, dismiss: BusyCancel { model.busy = nil }))
             } catch is CancellationError {
                 model.busy = nil
             } catch {
                 model.busy = BusyState(
                     title: String(localized: "System image download failed"),
-                    detail: "\(error.localizedDescription) \(String(localized: "Close and reopen AndroBox to try again."))",
+                    detail: "\(error.localizedDescription) \(String(localized: "Close and reopen Andarium Lite to try again."))",
                     result: BusyResult(style: .failure, dismiss: BusyCancel { model.busy = nil }))
             }
         }
@@ -514,7 +514,7 @@ struct AppEntry {
             title: title,
             detail: String(
                 localized:
-                    "AndroBox downloads its Android system image on first launch. Keep the app open until it finishes."),
+                    "Andarium Lite downloads its Android system image on first launch. Keep the app open until it finishes."),
             progress: 0, cancel: BusyCancel { task.cancel() })
     }
 

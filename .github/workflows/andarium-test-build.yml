@@ -1,4 +1,4 @@
-name: AndroBox 精简版构建
+name: Andarium Lite 精简版构建
 
 on:
   workflow_dispatch:
@@ -7,18 +7,18 @@ permissions:
   contents: write
 
 concurrency:
-  group: androbox-slim-build
+  group: andarium-lite-build
   cancel-in-progress: false
 
 jobs:
   build:
-    name: 构建 AndroBox 精简版 IPA
+    name: 构建 Andarium Lite 精简版 IPA
     runs-on: macos-26
     timeout-minutes: 350
     env:
       PENDING_INPUTS_DECISION: 20261214-los24-r39
       BUILD_NUMBER: "21"
-      RELEASE_TAG: androbox-slim-1
+      RELEASE_TAG: andarium-lite-1
       PREBUILT_BASE: https://github.com/imxieyi/Kernarium/releases/download/andarium-1.3
     steps:
       - name: 检出
@@ -142,10 +142,10 @@ jobs:
           rm -rf "$SYS"
           test ! -e build/Payload/Andarium.app/andarium-system
           cd build/system-assets && shasum -a 256 * > SHA256SUMS.txt && cat SHA256SUMS.txt && cd ../..
-          cd build && zip -qry "AndroBox-1.3-$BUILD_NUMBER-slim.ipa" Payload
-          ls -lh "AndroBox-1.3-$BUILD_NUMBER-slim.ipa" system-assets/
-          shasum -a 256 "AndroBox-1.3-$BUILD_NUMBER-slim.ipa"
-          IPA_BYTES=$(stat -f%z "AndroBox-1.3-$BUILD_NUMBER-slim.ipa")
+          cd build && zip -qry "Andarium-Lite-1.3-$BUILD_NUMBER-slim.ipa" Payload
+          ls -lh "Andarium-Lite-1.3-$BUILD_NUMBER-slim.ipa" system-assets/
+          shasum -a 256 "Andarium-Lite-1.3-$BUILD_NUMBER-slim.ipa"
+          IPA_BYTES=$(stat -f%z "Andarium-Lite-1.3-$BUILD_NUMBER-slim.ipa")
           echo "IPA_BYTES=$IPA_BYTES"
 
       - name: 发布精简版
@@ -154,11 +154,11 @@ jobs:
         run: |
           set -euxo pipefail
           TAG="$RELEASE_TAG"
-          NOTES=$(cat <<'EOF'
-          更新时间：2026-12-18 03:40
+          NOTES=$(cat <<EOF
+          更新时间：$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M')
 
           更新
-          - AndroBox 精简版 v1：IPA 不带系统镜像，首次启动自动下载安卓系统镜像并校验，下载完成后重新打开应用即可启动安卓
+          - Andarium Lite 精简版 v1：IPA 不带系统镜像，首次启动自动下载安卓系统镜像并校验，下载完成后重新打开应用即可启动安卓
           - 下载界面与系统镜像文案中文
 
           说明
@@ -168,8 +168,8 @@ jobs:
           EOF
           )
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
-            --title "AndroBox 精简版 v1（Andarium 1.3）" --notes "$NOTES"
-          gh release upload "$TAG" "build/AndroBox-1.3-$BUILD_NUMBER-slim.ipa" build/system-assets/* --clobber
+            --title "Andarium Lite 精简版 v1（Andarium 1.3）" --notes "$NOTES"
+          gh release upload "$TAG" "build/Andarium-Lite-1.3-$BUILD_NUMBER-slim.ipa" build/system-assets/* --clobber
           gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'
 
       - name: 上传归档日志

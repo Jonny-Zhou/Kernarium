@@ -3897,12 +3897,12 @@
         }
       }
     },
-    "AndroBox downloads its Android system image on first launch. Keep the app open until it finishes." : {
+    "Andarium Lite downloads its Android system image on first launch. Keep the app open until it finishes." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AndroBox 首次启动会下载安卓系统镜像，下载完成前请保持应用打开。"
+            "value" : "Andarium Lite 首次启动会下载安卓系统镜像，下载完成前请保持应用打开。"
           }
         }
       }
@@ -5620,22 +5620,22 @@
         }
       }
     },
-    "Close and reopen AndroBox to start Android." : {
+    "Close and reopen Andarium Lite to start Android." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请关闭并重新打开 AndroBox 以启动安卓。"
+            "value" : "请关闭并重新打开 Andarium Lite 以启动安卓。"
           }
         }
       }
     },
-    "Close and reopen AndroBox to try again." : {
+    "Close and reopen Andarium Lite to try again." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请关闭并重新打开 AndroBox 后重试。"
+            "value" : "请关闭并重新打开 Andarium Lite 后重试。"
           }
         }
       }

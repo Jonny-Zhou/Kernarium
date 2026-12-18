@@ -179,6 +179,21 @@ def rebuild(part: str, tree: Path, orig_img: Path, contexts: Path, mount_point: 
         f'--file-contexts={contexts}', f'--mount-point={mount_point}',
         f'--compress-hints={HINTS}', str(out), str(tree))
     run('fsck.erofs', str(out))
+    # mkfs.erofs takes the root inode's uid/gid from the source directory;
+    # the extract root's ownership cannot always be restored (chown may be
+    # unavailable), so patch the root inode to the original image's owner.
+    orig_root = Erofs(str(orig_img)).walk().get('/')
+    new = Erofs(str(out))
+    new_root = new.walk().get('/')
+    if orig_root is not None and new_root is not None and orig_root[1:3] != new_root[1:3]:
+        ino = new.inode(new.root_nid)
+        with open(out, 'r+b') as f:
+            f.seek(ino['loc'] + 24)
+            if ino['isize'] == 64:
+                f.write(struct.pack('<II', orig_root[1], orig_root[2]))
+            else:
+                f.write(struct.pack('<HH', orig_root[1], orig_root[2]))
+        run('fsck.erofs', str(out))
     return out
 
 def verify(part: str, orig_img: Path, new_img: Path, removed_prefixes: list):
@@ -307,6 +322,15 @@ def main():
         img_path.write_bytes(parts[part])
         tree = WORK / part
         extract(img_path, tree)
+        # fsck.erofs does not set ownership on the extract root itself;
+        # mkfs.erofs takes the root inode's uid/gid from the directory,
+        # so restore the original image's root ownership (vendor: 0/2000).
+        root_entry = Erofs(str(img_path)).walk().get('/')
+        if root_entry is not None:
+            try:
+                os.chown(tree, root_entry[1], root_entry[2])
+            except OSError:
+                pass
         removed_report[part] = []
         for rel in STRIP[part]:
             target = tree / rel

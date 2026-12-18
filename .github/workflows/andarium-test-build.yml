@@ -13,7 +13,7 @@ concurrency:
 jobs:
   build:
     name: 构建 Andarium Lite 精简版 IPA
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 350
     env:
       PENDING_INPUTS_DECISION: 20261214-los24-r39

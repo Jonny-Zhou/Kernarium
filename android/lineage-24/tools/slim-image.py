@@ -151,7 +151,11 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 def run(*args):
-    subprocess.run(args, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    r = subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    if r.returncode != 0:
+        tail = '\n'.join((r.stderr or '').splitlines()[-30:])
+        print(f'command failed ({r.returncode}): {args}\n{tail}', file=sys.stderr, flush=True)
+        raise subprocess.CalledProcessError(r.returncode, args)
 
 def extract(img: Path, dest: Path):
     if dest.exists():

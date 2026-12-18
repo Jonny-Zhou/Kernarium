@@ -1,6 +1,56 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Segmented download stalled; switched to a direct download." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分段下载无响应，已切换直连下载。"
+          }
+        }
+      }
+    },
+    "The download stalled. Check your connection and try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载已停滞，请检查网络后重试。"
+          }
+        }
+      }
+    },
+    "Resuming the earlier download." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在继续之前的下载。"
+          }
+        }
+      }
+    },
+    "Verifying the system image…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在校验系统镜像…"
+          }
+        }
+      }
+    },
+    "%@ left" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩余 %@"
+          }
+        }
+      }
+    },
     "%@" : {
       "localizations" : {
         "ar" : {

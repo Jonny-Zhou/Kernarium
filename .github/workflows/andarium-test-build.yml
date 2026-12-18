@@ -17,8 +17,8 @@ jobs:
     timeout-minutes: 350
     env:
       PENDING_INPUTS_DECISION: 20261214-los24-r39
-      BUILD_NUMBER: "22"
-      RELEASE_TAG: andarium-lite-2
+      BUILD_NUMBER: "23"
+      RELEASE_TAG: andarium-lite-3
       PREBUILT_BASE: https://github.com/imxieyi/Kernarium/releases/download/andarium-1.3
     steps:
       - name: 检出
@@ -172,8 +172,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
-      BUILD_NUMBER: "22"
-      RELEASE_TAG: andarium-lite-2
+      BUILD_NUMBER: "23"
+      RELEASE_TAG: andarium-lite-3
     steps:
       - name: 检出
         uses: actions/checkout@v4
@@ -235,9 +235,9 @@ jobs:
           更新时间：$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M')
 
           更新
-          - Andarium Lite 精简版 v2：系统镜像极简化，裁掉非启动与装应用必需的系统组件，首次下载体积大幅减小
-          - IPA 不带系统镜像，首次启动自动下载安卓系统镜像并校验，下载完成后重新打开应用即可启动安卓
-          - 下载界面与系统镜像文案中文
+          - 系统镜像下载改为多连接分段下载：连接数自动爬坡、断点续传，下载速度大幅提升
+          - 下载界面显示速度与剩余时间，下载停滞会自动切换并给出提示
+          - 系统镜像与精简内容与 v2 一致，IPA 不带系统镜像，首次启动自动下载并校验
 
           说明
           - 基于 Andarium 1.3（imxieyi/Kernarium），系统镜像由上游预构建镜像裁剪重打包
@@ -246,6 +246,6 @@ jobs:
           EOF
           )
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
-            --title "Andarium Lite 精简版 v2（Andarium 1.3）" --notes "$NOTES"
+            --title "Andarium Lite 精简版 v3（Andarium 1.3）" --notes "$NOTES"
           gh release upload "$TAG" "build/handoff/Andarium-Lite-1.3-$BUILD_NUMBER-slim.ipa" build/system-assets/* --clobber
           gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'

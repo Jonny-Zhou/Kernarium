@@ -509,8 +509,11 @@ struct AppEntry {
         let title = String(localized: "Downloading system image")
         let task = Task { @MainActor in
             do {
-                _ = try await SystemDownload.download(flavor: flavor, into: folder) { fraction in
-                    Task { @MainActor in model.busy?.progress = fraction }
+                _ = try await SystemDownload.download(flavor: flavor, into: folder) { update in
+                    Task { @MainActor in
+                        model.busy?.progress = update.fraction
+                        if let detail = Self.downloadDetail(update) { model.busy?.detail = detail }
+                    }
                 }
                 model.systemFlavor = flavor
                 model.busy = BusyState(
@@ -534,6 +537,32 @@ struct AppEntry {
             progress: 0, cancel: BusyCancel { task.cancel() })
     }
 
+    /// The busy card's detail while the image downloads: size, speed,
+    /// and time left, with the engine's note (a resume, a fallback,
+    /// verification) ahead of them where there is one.
+    private static func downloadDetail(_ update: SystemDownload.DownloadProgress) -> String? {
+        var parts: [String] = []
+        if let note = update.note { parts.append(note) }
+        if update.bytesTotal > 0 {
+            let bytes = ByteCountFormatter()
+            bytes.countStyle = .file
+            var line = "\(bytes.string(fromByteCount: update.bytesDone)) / \(bytes.string(fromByteCount: update.bytesTotal))"
+            if update.bytesPerSecond > 0 {
+                line += " · \(bytes.string(fromByteCount: Int64(update.bytesPerSecond)))/s"
+            }
+            if let eta = update.etaSeconds, eta.isFinite {
+                let formatter = DateComponentsFormatter()
+                formatter.allowedUnits = eta >= 3600 ? [.hour, .minute] : [.minute, .second]
+                formatter.unitsStyle = .abbreviated
+                if let etaText = formatter.string(from: eta) {
+                    line += " · " + String(localized: "\(etaText) left")
+                }
+            }
+            parts.append(line)
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: "\n")
+    }
+
     /// Settings' flavor switch: downloads the other flavor into staging
     /// over the busy card. The swap lands at the next launch
     /// (`SystemDownload.applyPendingSwap`), so the running guest keeps the
@@ -544,8 +573,11 @@ struct AppEntry {
         guard let staging = SystemDownload.stagingFolder else { return }
         let task = Task { @MainActor in
             do {
-                _ = try await SystemDownload.download(flavor: flavor, into: staging) { fraction in
-                    Task { @MainActor in model.busy?.progress = fraction }
+                _ = try await SystemDownload.download(flavor: flavor, into: staging) { update in
+                    Task { @MainActor in
+                        model.busy?.progress = update.fraction
+                        if let detail = Self.downloadDetail(update) { model.busy?.detail = detail }
+                    }
                 }
                 model.systemFlavorSwapPending = true
                 model.busy = BusyState(

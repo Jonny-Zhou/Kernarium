@@ -50,7 +50,7 @@ jobs:
           set -euxo pipefail
           xcodebuild -version
           python3 --version
-          brew install ninja meson pkg-config autoconf automake gettext libtool gperf groff erofs-utils e2fsprogs || true
+          brew install ninja meson pkg-config autoconf automake gettext libtool gperf groff erofs-utils e2fsprogs xz || true
           xcodebuild -downloadComponent MetalToolchain || true
           git config --global user.name "Jonny-Zhou"
           git config --global user.email "158080247+Jonny-Zhou@users.noreply.github.com"

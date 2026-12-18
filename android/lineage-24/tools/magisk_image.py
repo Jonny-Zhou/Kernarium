@@ -579,12 +579,35 @@ def xz_decode(data: bytes, error: Error, limit: int = MAX_DECODED_MEMBER) -> byt
     try:
         out = decoder.decompress(data, max_length=limit + 1)
     except lzma.LZMAError as failure:
-        raise error(f"xz member does not decode (or needs more than {MAX_XZ_MEMORY} bytes of memory): {failure}") from failure
+        # Some liblzma builds refuse the filter options Magisk's members
+        # carry; the xz tool decodes them, under the same memory bound.
+        out = _xz_cli_decode(data, error, limit, failure)
+        if len(out) > limit:
+            raise error("xz member decodes to more than its limit")
+        return out
     if len(out) > limit:
         raise error("xz member decodes to more than its limit")
     if not decoder.eof or decoder.unused_data:
         raise error("xz member is truncated or has trailing data")
     return out
+
+
+def _xz_cli_decode(data: bytes, error: Error, limit: int, failure: Exception) -> bytes:
+    import subprocess
+
+    try:
+        done = subprocess.run(
+            ["xz", "-dc", f"--memlimit-decompress={MAX_XZ_MEMORY}"],
+            input=data, capture_output=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired):
+        raise error(
+            f"xz member does not decode (or needs more than {MAX_XZ_MEMORY} bytes of memory): {failure}"
+        ) from failure
+    if done.returncode != 0:
+        raise error(
+            f"xz member does not decode (or needs more than {MAX_XZ_MEMORY} bytes of memory): {failure}"
+        ) from failure
+    return done.stdout
 
 
 NEWC_MAGIC = b"070701"

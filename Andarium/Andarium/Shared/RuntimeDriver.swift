@@ -94,6 +94,45 @@ struct LegacyInstallQuestion: Identifiable, Equatable {
     var target: LegacyTarget
 }
 
+/// Which Android system image Andarium Lite carries: the full upstream
+/// image, or the slim one with the components a guest that installs and
+/// runs apps does not need taken out (`SystemDownload`).
+enum SystemFlavor: String, Equatable, Sendable {
+    case full
+    case slim
+
+    /// The other flavor, for Settings' switch.
+    var other: SystemFlavor { self == .full ? .slim : .full }
+
+    /// The flavor's name where a person chooses it.
+    var name: String {
+        switch self {
+        case .full: String(localized: "Full")
+        case .slim: String(localized: "Slim")
+        }
+    }
+}
+
+/// The first launch of a fresh install asks which system image to download;
+/// an install that already has a guest or an image is never asked
+/// (`SystemDownload.hasExistingInstall`).
+struct ImageFlavorQuestion: Identifiable, Equatable {
+    let id = UUID()
+}
+
+/// The words of the first launch's system-image choice.
+enum ImageFlavorWords {
+    static var title: String { String(localized: "Choose a system image") }
+    static var message: String {
+        String(
+            localized:
+                "Andarium Lite downloads its Android system image on first launch. The slim image is about 780 MB and leaves out system apps and services Android does not need to install and run apps; 32-bit apps still run. The full image is about 1.1 GB and is the complete upstream system. You can switch later in Settings; your Android data is kept either way."
+        )
+    }
+    static var slim: String { String(localized: "Slim (about 780 MB)") }
+    static var full: String { String(localized: "Full (about 1.1 GB)") }
+}
+
 /// How far the system lets Andarium use the microphone.
 enum MicrophoneState: Equatable {
     case notAsked, denied, granted

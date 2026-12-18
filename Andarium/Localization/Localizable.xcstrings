@@ -5660,6 +5660,146 @@
         }
       }
     },
+    "Full" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全量版"
+          }
+        }
+      }
+    },
+    "Slim" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精简版"
+          }
+        }
+      }
+    },
+    "Choose a system image" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择系统镜像"
+          }
+        }
+      }
+    },
+    "Andarium Lite downloads its Android system image on first launch. The slim image is about 780 MB and leaves out system apps and services Android does not need to install and run apps; 32-bit apps still run. The full image is about 1.1 GB and is the complete upstream system. You can switch later in Settings; your Android data is kept either way." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andarium Lite 首次启动时下载安卓系统镜像。精简版约 780 MB，去掉了安卓安装和运行应用用不到的系统应用与服务，32 位应用仍可运行；全量版约 1.1 GB，是完整的上游系统。之后可在设置里切换，两种选择都会保留你的安卓数据。"
+          }
+        }
+      }
+    },
+    "Slim (about 780 MB)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精简版（约 780 MB）"
+          }
+        }
+      }
+    },
+    "Full (about 1.1 GB)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全量版（约 1.1 GB）"
+          }
+        }
+      }
+    },
+    "Close and reopen Andarium Lite to start Android with the new system image. Your Android data is kept." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭并重新打开 Andarium Lite，即可用新系统镜像启动安卓。你的安卓数据会保留。"
+          }
+        }
+      }
+    },
+    "The current system image is unchanged." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前系统镜像未做任何更改。"
+          }
+        }
+      }
+    },
+    "Andarium Lite is downloading the other system image. Android keeps running; the switch takes effect when you reopen the app." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andarium Lite 正在下载另一个系统镜像。安卓会继续运行，重新打开应用后切换生效。"
+          }
+        }
+      }
+    },
+    "Unknown" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未知"
+          }
+        }
+      }
+    },
+    "Switch to the slim image" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到精简版镜像"
+          }
+        }
+      }
+    },
+    "Switch to the full image" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到全量版镜像"
+          }
+        }
+      }
+    },
+    "The new system image is downloaded. Close and reopen Andarium Lite to use it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新系统镜像已下载。关闭并重新打开 Andarium Lite 即可使用。"
+          }
+        }
+      }
+    },
+    "The slim image leaves out system apps and services Android does not need to install and run apps; 32-bit apps still run. Switching downloads the other image (about 780 MB slim, about 1.1 GB full) and takes effect when you reopen the app. Your Android data is kept." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "精简版去掉了安卓安装和运行应用用不到的系统应用与服务，32 位应用仍可运行。切换会下载另一个镜像（精简版约 780 MB，全量版约 1.1 GB），重新打开应用后生效，你的安卓数据会保留。"
+          }
+        }
+      }
+    },
     "System image download failed" : {
       "localizations" : {
         "zh-Hans" : {

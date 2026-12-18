@@ -60,6 +60,7 @@ struct SessionSettingsSheet: View {
                     }
                     if normalSession, model.capabilities.bugReport { diagnostics }
                     if normalSession, model.capabilities.screenReader { accessibility(session) }
+                    if normalSession { systemImage }
                     background
                 }
                 .task {
@@ -211,6 +212,38 @@ struct SessionSettingsSheet: View {
     /// (`AppModel.setBackgroundMode`). A section of its own, under the title
     /// Home's has, below the others, drawn where Home's is (there is a choice).
     @ViewBuilder
+    // MARK: System image
+
+    /// Which system image Android booted from, and the switch to the other
+    /// one (`SystemDownload`): the switch downloads beside the running
+    /// system and lands at the next launch, keeping the guest's data.
+    private var systemImage: some View {
+        Section {
+            LabeledContent {
+                value(model.systemFlavor?.name ?? String(localized: "Unknown"))
+            } label: {
+                rowLabel("System image", symbol: "shippingbox")
+            }
+            if model.systemFlavorSwapPending {
+                Text("The new system image is downloaded. Close and reopen Andarium Lite to use it.")
+                    .foregroundStyle(.secondary)
+            } else if let flavor = model.systemFlavor, model.switchSystemFlavor != nil {
+                Button {
+                    model.switchSystemFlavor?(flavor.other)
+                } label: {
+                    rowLabel(
+                        flavor.other == .slim ? "Switch to the slim image" : "Switch to the full image",
+                        symbol: "arrow.triangle.2.circlepath")
+                }
+                .accessibilityIdentifier("switchSystemFlavor")
+            }
+        } header: {
+            Text("System image")
+        } footer: {
+            Text("The slim image leaves out system apps and services Android does not need to install and run apps; 32-bit apps still run. Switching downloads the other image (about 780 MB slim, about 1.1 GB full) and takes effect when you reopen the app. Your Android data is kept.")
+        }
+    }
+
     private var background: some View {
         if normalSession, let guest = model.guest, model.backgroundOffer.isChoice {
             let inForce = model.backgroundOffer.effective(guest.background)

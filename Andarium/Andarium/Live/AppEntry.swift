@@ -225,7 +225,9 @@ struct AppEntry {
         let version = Self.appVersion(bundle)
         // The slim build carries no system: the folder is the downloaded
         // one, the bundle's, or none before the first download
-        // (`SystemDownload`).
+        // (`SystemDownload`). A flavor switch Settings downloaded lands
+        // first, before anything resolves the folder.
+        SystemDownload.applyPendingSwap()
         let systemFolder = SystemDownload.resolveSystemFolder()
         let host = Self.hostDevice()
         // A UI test of the hardware keyboard and mouse opens the session with
@@ -474,11 +476,23 @@ struct AppEntry {
         announceWhatsNew(
             on: model, hasGuest: guest != nil, vCPUs: guest?.cores ?? host.processorCount)
         model.appUpdate = makeAppUpdate(on: model)
+        model.systemFlavor = SystemDownload.installedFlavor()
+        model.systemFlavorSwapPending = SystemDownload.swapPending
+        model.switchSystemFlavor = { flavor in Self.switchSystemFlavor(to: flavor, on: model) }
         if needsDownload, Self.isPersonsLaunch(overrides: launch, environment: environment) {
             // The slim build's first launch: fetch the system image, then
             // the person reopens the app and it boots from the download.
+            // An install that already has a guest or an image keeps the
+            // full system and is not asked; a fresh install chooses.
             problem = nil
-            Self.downloadSystem(on: model)
+            if SystemDownload.hasExistingInstall() {
+                Self.downloadSystem(flavor: SystemDownload.chosenFlavor ?? .full, on: model)
+            } else {
+                Task { @MainActor in
+                    let flavor = await model.askImageFlavor() ?? .slim
+                    Self.downloadSystem(flavor: flavor, on: model)
+                }
+            }
         }
         if let problem {
             model.alert = AppAlert(title: String(localized: "Andarium is incomplete"), message: problem)
@@ -490,13 +504,15 @@ struct AppEntry {
     /// busy card; the model of this launch has no system, so the card's
     /// end asks for a reopen, whose launch boots from the download.
     @MainActor
-    private static func downloadSystem(on model: AppModel) {
+    private static func downloadSystem(flavor: SystemFlavor, on model: AppModel) {
+        guard let folder = SystemDownload.downloadedFolder else { return }
         let title = String(localized: "Downloading system image")
         let task = Task { @MainActor in
             do {
-                _ = try await SystemDownload.download { fraction in
+                _ = try await SystemDownload.download(flavor: flavor, into: folder) { fraction in
                     Task { @MainActor in model.busy?.progress = fraction }
                 }
+                model.systemFlavor = flavor
                 model.busy = BusyState(
                     title: String(localized: "System image downloaded"),
                     detail: String(localized: "Close and reopen Andarium Lite to start Android."),
@@ -515,6 +531,43 @@ struct AppEntry {
             detail: String(
                 localized:
                     "Andarium Lite downloads its Android system image on first launch. Keep the app open until it finishes."),
+            progress: 0, cancel: BusyCancel { task.cancel() })
+    }
+
+    /// Settings' flavor switch: downloads the other flavor into staging
+    /// over the busy card. The swap lands at the next launch
+    /// (`SystemDownload.applyPendingSwap`), so the running guest keeps the
+    /// system it booted; the card's end asks for a reopen. The guest's
+    /// data is not touched.
+    @MainActor
+    private static func switchSystemFlavor(to flavor: SystemFlavor, on model: AppModel) {
+        guard let staging = SystemDownload.stagingFolder else { return }
+        let task = Task { @MainActor in
+            do {
+                _ = try await SystemDownload.download(flavor: flavor, into: staging) { fraction in
+                    Task { @MainActor in model.busy?.progress = fraction }
+                }
+                model.systemFlavorSwapPending = true
+                model.busy = BusyState(
+                    title: String(localized: "System image downloaded"),
+                    detail: String(
+                        localized:
+                            "Close and reopen Andarium Lite to start Android with the new system image. Your Android data is kept."),
+                    result: BusyResult(style: .success, dismiss: BusyCancel { model.busy = nil }))
+            } catch is CancellationError {
+                model.busy = nil
+            } catch {
+                model.busy = BusyState(
+                    title: String(localized: "System image download failed"),
+                    detail: "\(error.localizedDescription) \(String(localized: "The current system image is unchanged."))",
+                    result: BusyResult(style: .failure, dismiss: BusyCancel { model.busy = nil }))
+            }
+        }
+        model.busy = BusyState(
+            title: String(localized: "Downloading system image"),
+            detail: String(
+                localized:
+                    "Andarium Lite is downloading the other system image. Android keeps running; the switch takes effect when you reopen the app."),
             progress: 0, cancel: BusyCancel { task.cancel() })
     }
 

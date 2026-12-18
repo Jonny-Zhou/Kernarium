@@ -1058,6 +1058,51 @@ final class AppModel {
         didSet { if legacyInstallQuestion != nil { closeSheets() } }
     }
     @ObservationIgnored private var legacyInstallAnswer: CheckedContinuation<Bool?, Never>?
+    /// The first launch of a fresh install asks which system image to
+    /// download (`SystemDownload`); the screens' alert shows it while the
+    /// launch waits. An install that already has a guest or an image is
+    /// never asked.
+    var imageFlavorQuestion: ImageFlavorQuestion? {
+        didSet { if imageFlavorQuestion != nil { closeSheets() } }
+    }
+    @ObservationIgnored private var imageFlavorAnswer: CheckedContinuation<SystemFlavor?, Never>?
+    /// The system image flavor this launch boots from, for Settings; set by
+    /// the launch that resolved the system folder.
+    var systemFlavor: SystemFlavor?
+    /// A flavor switch is downloaded and lands at the next launch.
+    var systemFlavorSwapPending = false
+    /// Settings' flavor switch, wired by the launch that can download
+    /// (`AppEntry`); nil where nothing can (the preview).
+    @ObservationIgnored var switchSystemFlavor: (@MainActor (SystemFlavor) -> Void)?
+
+    /// Asks the first launch's system-image question and waits for the
+    /// answer; nil where the question was taken away unanswered.
+    func askImageFlavor() async -> SystemFlavor? {
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                guard !Task.isCancelled else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                imageFlavorAnswer = continuation
+                imageFlavorQuestion = ImageFlavorQuestion()
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in self?.finishImageFlavorQuestion(nil) }
+        }
+    }
+
+    /// The alert's buttons.
+    func answerImageFlavor(_ flavor: SystemFlavor) {
+        finishImageFlavorQuestion(flavor)
+    }
+
+    private func finishImageFlavorQuestion(_ answer: SystemFlavor?) {
+        imageFlavorQuestion = nil
+        let continuation = imageFlavorAnswer
+        imageFlavorAnswer = nil
+        continuation?.resume(returning: answer)
+    }
     /// Which attempt of an install the overlay listens to: what an attempt that is over reports
     /// late (the guest's last words arrive on the main actor after the attempt has thrown) is
     /// dropped, so it cannot write over the question's or the retry's overlay.
@@ -1247,7 +1292,7 @@ final class AppModel {
     /// this rule, except that Home's copy of the dialogs of the Profiles sheet
     /// waits for it (`VirtualMachineAlerts`).
     var refusesSheets: Bool {
-        alert != nil || legacyInstallQuestion != nil || askingToTurnOffHeatLimit || confirmingStop || shareSheetUp
+        alert != nil || legacyInstallQuestion != nil || imageFlavorQuestion != nil || askingToTurnOffHeatLimit || confirmingStop || shareSheetUp
     }
     /// An alert or a question takes the place of the sheets, in the same turn:
     /// SwiftUI closes an open sheet for one anyway, and a sheet asked for with

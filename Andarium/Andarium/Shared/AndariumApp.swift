@@ -175,6 +175,7 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.2), value: model.session.reader.card)
         .rootAlert()
         .legacyInstallAlert()
+        .imageFlavorAlert()
         #if FEEDBACK_MAIL
         // The sheet the boot screen's notice opens: over every phase, so a
         // draft survives the boot that ends.
@@ -305,6 +306,42 @@ private struct TaskFollowingActive: ViewModifier {
     }
 }
 
+/// The first launch of a fresh install asks which system image to download
+/// (`SystemDownload`): the question over the screens, answered by its two
+/// buttons and nothing else. It sits on a view of its own, as the legacy
+/// install question does, since a view that carries two alerts presents
+/// only one of them reliably.
+private struct ImageFlavorAlert: ViewModifier {
+    @Environment(AppModel.self) private var model
+    /// The alert is taken away for a moment so that it is presented again.
+    @State private var withdrawn = false
+
+    func body(content: Content) -> some View {
+        content.background {
+            Color.clear
+                .accessibilityHidden(true)
+                .taskFollowingActive(id: model.imageFlavorQuestion?.id) { active in
+                    guard active else { return }
+                    await PresentedAlert.offer(
+                        $withdrawn, while: { model.imageFlavorQuestion != nil },
+                        unless: { PresentedAlert.isUp })
+                }
+                .alert(
+                    ImageFlavorWords.title,
+                    isPresented: Binding(get: { model.imageFlavorQuestion != nil && !withdrawn }, set: { _ in }),
+                    presenting: model.imageFlavorQuestion
+                ) { _ in
+                    // The slim image is the default: the bold button, and what Return does.
+                    Button(ImageFlavorWords.slim) { model.answerImageFlavor(.slim) }
+                        .keyboardShortcut(.defaultAction)
+                    Button(ImageFlavorWords.full) { model.answerImageFlavor(.full) }
+                } message: { _ in
+                    Text(ImageFlavorWords.message.keepingTogether)
+                }
+        }
+    }
+}
+
 extension View {
     func taskFollowingActive(id: AnyHashable?, _ action: @escaping @MainActor (Bool) async -> Void) -> some View {
         modifier(TaskFollowingActive(id: id, action: action))
@@ -361,4 +398,5 @@ enum PresentedAlert {
 extension View {
     fileprivate func rootAlert() -> some View { modifier(RootAlert()) }
     fileprivate func legacyInstallAlert() -> some View { modifier(LegacyInstallAlert()) }
+    fileprivate func imageFlavorAlert() -> some View { modifier(ImageFlavorAlert()) }
 }

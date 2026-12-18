@@ -5,12 +5,13 @@ import CryptoKit
 import Foundation
 
 /// The slim build carries no system image: the first launch downloads it
-/// from the fork's release (the upstream prebuilt image, unmodified) into
-/// Application Support, verifies it, and the next launch boots from there.
+/// from the fork's release (the slimmed system image, see
+/// android/lineage-24/tools/slim-image.py) into Application Support,
+/// verifies it, and the next launch boots from there.
 enum SystemDownload {
     /// Where the image files are published, one flat asset per file.
     static let baseURL = URL(
-        string: "https://github.com/Jonny-Zhou/Kernarium/releases/download/andarium-lite-1")!
+        string: "https://github.com/Jonny-Zhou/Kernarium/releases/download/andarium-lite-2")!
 
     /// The small files, fetched first: the release asset and where it lands
     /// in the system folder.

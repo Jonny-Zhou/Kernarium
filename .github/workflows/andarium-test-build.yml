@@ -121,46 +121,109 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" 2>&1 | tee archive.log
 
-      - name: 打包精简 IPA 并提取系统镜像
+      - name: 打包精简 IPA 并准备精简交接包
         run: |
           set -euxo pipefail
-          mkdir -p build/Payload build/system-assets
+          mkdir -p build/Payload build/handoff/system-orig build/handoff/root
           cp -R build/Andarium.xcarchive/Products/Applications/Andarium.app build/Payload/
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' build/Payload/Andarium.app/Info.plist
           /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' build/Payload/Andarium.app/Info.plist
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' build/Payload/Andarium.app/Info.plist
           SYS=build/Payload/Andarium.app/andarium-system
           test -f "$SYS/guest/system.img"
-          mkdir -p build/system-orig
-          cp "$SYS/release-manifest.json" build/system-orig/
-          cp "$SYS/boot/kernel-command-line.txt" build/system-orig/
-          cp "$SYS/guest/partition-layout.json" build/system-orig/
-          cp "$SYS/guest/system.img" build/system-orig/
-          # 腾磁盘：运行器空间紧，提取峰值易爆盘。归档与 Payload 内的镜像副本精简阶段用不到，先删。
-          df -h / . | cat
-          fsck.erofs --version | head -2
-          rm -rf build/Andarium.xcarchive
-          rm -f "$SYS/guest/system.img"
-          rm -rf ~/Library/Developer/Xcode/DerivedData/Andarium-*
-          df -h / . | cat
-          # v2 极简镜像：裁掉非启动/装应用必需的系统组件并重打包。
-          # sudo：EROFS 提取/重打包需保留原始 uid/gid（非 root 提取会丢所有权）。
-          sudo python3 android/lineage-24/tools/slim-image.py \
-            build/system-orig/system.img build/system-orig/partition-layout.json \
-            build/system-orig/release-manifest.json build/system-assets
+          cp "$SYS/release-manifest.json" build/handoff/system-orig/
+          cp "$SYS/boot/kernel-command-line.txt" build/handoff/system-orig/
+          cp "$SYS/guest/partition-layout.json" build/handoff/system-orig/
+          cp "$SYS/guest/system.img" build/handoff/system-orig/
           if [ -f "$SYS/root/init_boot-magisk.img" ]; then
-            cp "$SYS/root/init_boot-magisk.img" build/system-assets/
-            for apk in "$SYS"/root/*.apk; do cp "$apk" build/system-assets/magisk.apk; done
+            cp "$SYS/root/init_boot-magisk.img" build/handoff/root/
+            for apk in "$SYS"/root/*.apk; do cp "$apk" build/handoff/root/magisk.apk; done
           fi
           # 精简版：IPA 不带系统镜像，首次启动按需下载（SystemDownloader）。
+          # 镜像精简在 Linux 作业做：EROFS 重打包需 zstd 与 SELinux 标签，macOS 工具链缺这两样。
           rm -rf "$SYS"
           test ! -e build/Payload/Andarium.app/andarium-system
-          cd build/system-assets && shasum -a 256 * > SHA256SUMS.txt && cat SHA256SUMS.txt && cd ../..
           cd build && zip -qry "Andarium-Lite-1.3-$BUILD_NUMBER-slim.ipa" Payload
-          ls -lh "Andarium-Lite-1.3-$BUILD_NUMBER-slim.ipa" system-assets/
-          shasum -a 256 "Andarium-Lite-1.3-$BUILD_NUMBER-slim.ipa"
-          IPA_BYTES=$(stat -f%z "Andarium-Lite-1.3-$BUILD_NUMBER-slim.ipa")
+          mv "Andarium-Lite-1.3-$BUILD_NUMBER-slim.ipa" handoff/
+          ls -lh handoff/ handoff/system-orig/
+          shasum -a 256 "handoff/Andarium-Lite-1.3-$BUILD_NUMBER-slim.ipa"
+          IPA_BYTES=$(stat -f%z "handoff/Andarium-Lite-1.3-$BUILD_NUMBER-slim.ipa")
           echo "IPA_BYTES=$IPA_BYTES"
+
+      - name: 上传精简交接包
+        uses: actions/upload-artifact@v4
+        with:
+          name: andarium-handoff
+          path: build/handoff
+          compression-level: 0
+          retention-days: 3
+
+      - name: 上传归档日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-log
+          path: archive.log
+          if-no-files-found: ignore
+
+  slim:
+    name: 精简系统镜像并发布
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      BUILD_NUMBER: "22"
+      RELEASE_TAG: andarium-lite-2
+    steps:
+      - name: 检出
+        uses: actions/checkout@v4
+
+      - name: 下载精简交接包
+        uses: actions/download-artifact@v4
+        with:
+          name: andarium-handoff
+          path: build/handoff
+
+      - name: 缓存 erofs-utils
+        uses: actions/cache@v4
+        with:
+          path: ~/erofs-prefix
+          key: erofs-utils-1.8.10-ubuntu24
+
+      - name: 构建 erofs-utils 1.8.10（zstd + SELinux）
+        run: |
+          set -euxo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq autoconf automake libtool pkg-config \
+            liblz4-dev libzstd-dev libdeflate-dev liblzma-dev libselinux1-dev uuid-dev
+          if [ ! -x "$HOME/erofs-prefix/bin/mkfs.erofs" ]; then
+            curl -fL --retry 3 -o /tmp/erofs.tgz \
+              "https://git.kernel.org/pub/scm/linux/kernel/git/xiang/erofs-utils.git/snapshot/erofs-utils-1.8.10.tar.gz"
+            mkdir -p /tmp/erofs-src && tar -xzf /tmp/erofs.tgz -C /tmp/erofs-src --strip-components=1
+            cd /tmp/erofs-src
+            autoreconf -fi
+            ./configure --prefix="$HOME/erofs-prefix" --with-selinux --with-libzstd --with-libdeflate --enable-lz4
+            make -j"$(nproc)"
+            make install
+          fi
+          "$HOME/erofs-prefix/bin/fsck.erofs" --version | head -2
+
+      - name: 精简系统镜像
+        run: |
+          set -euxo pipefail
+          mkdir -p build/system-assets
+          ls -lh build/handoff/ build/handoff/system-orig/
+          # sudo：EROFS 提取/重打包需保留原始 uid/gid（非 root 提取会丢所有权）。
+          sudo env "PATH=$HOME/erofs-prefix/bin:$PATH" python3 android/lineage-24/tools/slim-image.py \
+            build/handoff/system-orig/system.img build/handoff/system-orig/partition-layout.json \
+            build/handoff/system-orig/release-manifest.json build/system-assets
+          if [ -f build/handoff/root/init_boot-magisk.img ]; then
+            cp build/handoff/root/init_boot-magisk.img build/system-assets/
+            cp build/handoff/root/magisk.apk build/system-assets/
+          fi
+          cd build/system-assets && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt && cd ../..
+          ls -lh "build/handoff/Andarium-Lite-1.3-$BUILD_NUMBER-slim.ipa" build/system-assets/
+          sha256sum "build/handoff/Andarium-Lite-1.3-$BUILD_NUMBER-slim.ipa"
 
       - name: 发布精简版
         env:
@@ -184,13 +247,5 @@ jobs:
           )
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
             --title "Andarium Lite 精简版 v2（Andarium 1.3）" --notes "$NOTES"
-          gh release upload "$TAG" "build/Andarium-Lite-1.3-$BUILD_NUMBER-slim.ipa" build/system-assets/* --clobber
+          gh release upload "$TAG" "build/handoff/Andarium-Lite-1.3-$BUILD_NUMBER-slim.ipa" build/system-assets/* --clobber
           gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size)"'
-
-      - name: 上传归档日志
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: archive-log
-          path: archive.log
-          if-no-files-found: ignore

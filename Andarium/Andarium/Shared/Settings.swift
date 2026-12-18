@@ -211,7 +211,6 @@ struct SessionSettingsSheet: View {
     /// so the choice can change while Android runs: the leave after reads it
     /// (`AppModel.setBackgroundMode`). A section of its own, under the title
     /// Home's has, below the others, drawn where Home's is (there is a choice).
-    @ViewBuilder
     // MARK: System image
 
     /// Which system image Android booted from, and the switch to the other
@@ -244,6 +243,7 @@ struct SessionSettingsSheet: View {
         }
     }
 
+    @ViewBuilder
     private var background: some View {
         if normalSession, let guest = model.guest, model.backgroundOffer.isChoice {
             let inForce = model.backgroundOffer.effective(guest.background)
